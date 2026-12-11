@@ -47,7 +47,7 @@ function emailShell(opts: {
 }) {
   const base = portalBaseUrl();
   return `<!doctype html>
-<html lang="en"><head>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(opts.subject)}</title>
@@ -79,7 +79,7 @@ function emailShell(opts: {
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
             <td style="border-top:1px solid #EEF1F5;padding-top:18px;font-family:${FONT};font-size:13px;line-height:20px;color:#7A8394">
               ${opts.closingNote}
-              <a href="${base}/portal" style="color:#2E6FB8;text-decoration:none;font-weight:600">Open the portal</a>
+              <a href="${base}/portal" target="_blank" rel="noopener" style="color:#2E6FB8;text-decoration:none;font-weight:600">Open the portal</a>
             </td>
           </tr></table>
         </td></tr>
@@ -87,7 +87,7 @@ function emailShell(opts: {
         <!-- Footer -->
         <tr><td align="center" style="padding:20px 24px 0 24px;font-family:${FONT};font-size:12px;line-height:18px;color:#8A93A3">
           ${opts.footerReason}<br><br>
-          <strong style="color:#5A6478">Audax Ventures</strong> &middot; Winnipeg, Manitoba &middot; <a href="https://audaxventures.ca" style="color:#8A93A3;text-decoration:underline">audaxventures.ca</a>
+          <strong style="color:#5A6478">Audax Ventures</strong> &middot; Winnipeg, Manitoba &middot; <a href="https://audaxventures.ca" target="_blank" rel="noopener" style="color:#8A93A3;text-decoration:underline">audaxventures.ca</a>
         </td></tr>
       </table>
     </td></tr>
@@ -99,12 +99,35 @@ function pillHtml(text: string, bg: string, fg: string, dot: string) {
   return `<span style="display:inline-block;background:${bg};color:${fg};font-size:11px;font-weight:600;line-height:16px;padding:3px 10px;border-radius:999px;white-space:nowrap"><span style="color:${dot}">&#9679;</span>&nbsp;${text}</span>`;
 }
 
+/**
+ * A button that opens `href` in every email app:
+ * - Outlook for Windows draws its own rounded button (VML), since it ignores padding on links
+ *   and would otherwise only make the words clickable.
+ * - Everywhere else the whole dark box is the link itself (a block-level <a>), not a cell
+ *   around it, so a tap anywhere on the button works.
+ * - Underneath, the full web address as a plain link, for apps that block or strip buttons.
+ */
 function buttonHtml(href: string, label: string) {
+  const url = escapeHtml(href);
+  const text = `${escapeHtml(label)} &rarr;`;
+  const width = Math.round(label.length * 8.2 + 64);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px">
-    <tr><td style="border-radius:10px;background:#0F2341">
-      <a href="${href}" style="display:inline-block;font-family:${FONT};font-size:14px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;padding:11px 20px;border-radius:10px;background:#0F2341">${label} &rarr;</a>
+    <tr><td align="center" bgcolor="#0F2341" style="border-radius:10px;background:#0F2341">
+      <!--[if mso]>
+      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:42px;v-text-anchor:middle;width:${width}px" arcsize="24%" stroke="f" fillcolor="#0F2341">
+        <w:anchorlock/>
+        <center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">${text}</center>
+      </v:roundrect>
+      <![endif]-->
+      <!--[if !mso]><!-->
+      <a href="${url}" target="_blank" rel="noopener" style="display:block;font-family:${FONT};font-size:14px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;padding:11px 20px;border:1px solid #0F2341;border-radius:10px;background:#0F2341;mso-hide:all">${text}</a>
+      <!--<![endif]-->
     </td></tr>
-  </table>`;
+  </table>
+  <div style="font-family:${FONT};font-size:12px;line-height:18px;color:#8A93A3;margin-top:10px">
+    Button not working? Open this link:<br>
+    <a href="${url}" target="_blank" rel="noopener" style="color:#2E6FB8;text-decoration:underline;word-break:break-all">${url}</a>
+  </div>`;
 }
 
 /** A report card: blue edge, client name, status pill, report name, dates, extra content, button. */
